@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>シチュボ向けシナリオ依頼書作成ジェネレーター</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f6fbff;
+      --card: #ffffff;
+      --main: #58a6c9;
+      --main-dark: #2f7fa3;
+      --accent: #f4c95d;
+      --text: #24313a;
+      --muted: #6c7a83;
+      --line: #dbeaf2;
+      --soft: #edf7fc;
+      --danger: #d65a5a;
+      --shadow: 0 16px 40px rgba(47, 127, 163, 0.12);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(244, 201, 93, 0.22), transparent 34%),
+        linear-gradient(180deg, #fafdff 0%, var(--bg) 100%);
+      color: var(--text);
+      font-family:
+        "Hiragino Sans",
+        "Hiragino Kaku Gothic ProN",
+        "Yu Gothic",
+        "Meiryo",
+        sans-serif;
+      line-height: 1.7;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 56px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(237, 247, 252, 0.92)),
+        var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 38px);
+      letter-spacing: 0.04em;
+      color: var(--main-dark);
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panelHeader {
+      padding: 18px 20px;
+      background: linear-gradient(90deg, rgba(88, 166, 201, 0.16), rgba(244, 201, 93, 0.14));
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panelHeader h2 {
+      margin: 0;
+      color: var(--main-dark);
+      font-size: 18px;
+      letter-spacing: 0.04em;
+    }
+
+    .panelBody {
+      padding: 20px;
+    }
+
+    .section {
+      margin-bottom: 20px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .sectionTitle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: var(--main-dark);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .sectionTitle::before {
+      content: "";
+      width: 8px;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--main), var(--accent));
+      flex: 0 0 auto;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label.fieldLabel {
+      display: block;
+      margin-bottom: 6px;
+      color: #30424d;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hint {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #cfe0e9;
+      border-radius: 12px;
+      background: #fbfeff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select {
+      min-height: 42px;
+      padding: 8px 12px;
+    }
+
+    textarea {
+      min-height: 92px;
+      padding: 11px 12px;
+      resize: vertical;
+    }
+
+    textarea.large {
+      min-height: 360px;
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--main);
+      box-shadow: 0 0 0 4px rgba(88, 166, 201, 0.16);
+      background: #ffffff;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stageGrid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .checkGrid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .checkItem {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 7px 11px;
+      border: 1px solid #d6e7ef;
+      border-radius: 999px;
+      background: var(--soft);
+      color: #344a56;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .checkItem input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--main-dark);
+    }
+
+    .inlineCheck {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #344a56;
+      font-size: 13px;
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .inlineCheck input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--main-dark);
+    }
+
+    .subBox {
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px dashed #bad7e4;
+      border-radius: 14px;
+      background: #f8fdff;
+    }
+
+    .miniActions {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .actions {
+      position: sticky;
+      top: 12px;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 12px 30px rgba(47, 127, 163, 0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn {
+      min-height: 42px;
+      padding: 9px 15px;
+      border: none;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--main);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(47, 127, 163, 0.18);
+      background: var(--main-dark);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--main), var(--main-dark));
+    }
+
+    .btn.sub {
+      color: var(--main-dark);
+      background: #e8f6fb;
+      border: 1px solid #cde5ef;
+    }
+
+    .btn.sub:hover {
+      color: #fff;
+      background: var(--main-dark);
+    }
+
+    .btn.warn {
+      color: #6b4a00;
+      background: #fff2c7;
+      border: 1px solid #f3d979;
+    }
+
+    .btn.warn:hover {
+      color: #fff;
+      background: #c9911a;
+    }
+
+    .linkBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #f4c95d, #d99d26);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-decoration: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+
+    .linkBtn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(201, 145, 26, 0.2);
+      background: linear-gradient(135deg, #e9b846, #bd8012);
+    }
+
+    .outputCard {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .outputHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(88, 166, 201, 0.12), rgba(244, 201, 93, 0.12));
+    }
+
+    .outputHead h2 {
+      margin: 0;
+      color: var(--main-dark);
+      font-size: 18px;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .outputText {
+      min-height: 520px;
+      padding: 22px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #20313b;
+      font-size: 14px;
+      line-height: 1.9;
+      background:
+        linear-gradient(#fff, #fff),
+        repeating-linear-gradient(
+          180deg,
+          transparent 0,
+          transparent 31px,
+          rgba(88, 166, 201, 0.05) 32px
+        );
+    }
+
+    .placeholder {
+      color: #8b9aa3;
+    }
+
+    .modalOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(26, 42, 51, 0.48);
+    }
+
+    .modalOverlay.active {
+      display: flex;
+    }
+
+    .modal {
+      width: min(720px, 100%);
+      max-height: min(780px, calc(100vh - 36px));
+      overflow: auto;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+    }
+
+    .modalHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(88, 166, 201, 0.14), rgba(244, 201, 93, 0.14));
+    }
+
+    .modalHead h2 {
+      margin: 0;
+      color: var(--main-dark);
+      font-size: 18px;
+    }
+
+    .modalBody {
+      padding: 20px;
+    }
+
+    .modalActions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .closeBtn {
+      width: 38px;
+      height: 38px;
+      border: 1px solid #cfe0e9;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--main-dark);
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .captureMode {
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+
+    .captureMode .outputText {
+      min-height: auto;
+      background: #fff;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        position: static;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .hero {
+        padding: 20px;
+        border-radius: 22px;
+      }
+
+      .panelBody {
+        padding: 14px;
+      }
+
+      .section {
+        padding: 14px;
+      }
+
+      .row,
+      .stageGrid {
+        grid-template-columns: 1fr;
+      }
+
+      .btn,
+      .linkBtn {
+        width: 100%;
+      }
+
+      .outputHead {
+        display: block;
+      }
+
+      .status {
+        margin-top: 6px;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="hero">
+      <h1>シチュボ向けシナリオ依頼書作成ジェネレーター</h1>
+      <p>入力済み項目だけを自動で整理し、依頼文としてコピー・txt書き出し・画像書き出しできます。</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panelHeader">
+          <h2>入力フォーム</h2>
+        </div>
+
+        <div class="panelBody">
+          <section class="section">
+            <h3 class="sectionTitle">基本情報</h3>
+
+            <div class="field">
+              <label class="fieldLabel" for="clientName">依頼人名</label>
+              <input type="text" id="clientName" placeholder="例：山田太郎" />
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel" for="audienceGenre">ジャンル</label>
+              <select id="audienceGenre">
+                <option value="">選択してください</option>
+                <option value="男性向け">男性向け</option>
+                <option value="女性向け">女性向け</option>
+                <option value="一般向け">一般向け</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel">カップリング・関係性ジャンル</label>
+              <div class="checkGrid">
+                <label class="checkItem">
+                  <input type="checkbox" name="pairingType" value="BL（同性愛）" />
+                  BL（同性愛）
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="pairingType" value="GL（同性愛）" />
+                  GL（同性愛）
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="pairingType" value="NL（異性愛）" />
+                  NL（異性愛）
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" id="pairingOtherCheck" name="pairingType" value="その他" />
+                  その他
+                </label>
+              </div>
+
+              <div id="pairingOtherBox" class="subBox hidden">
+                <label class="fieldLabel" for="pairingOtherText">その他の内容</label>
+                <input type="text" id="pairingOtherText" placeholder="例：友情以上恋愛未満、ブロマンスなど" />
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="sectionTitle">キャラクターの要望</h3>
+
+            <div class="field">
+              <label class="inlineCheck">
+                <input type="checkbox" id="characterAttached" />
+                別途添付
+              </label>
+              <div class="hint">チェックを入れるとキャラクター詳細入力欄を非表示にします。</div>
+
+              <div class="miniActions">
+                <a
+                  href="https://ambrosestarlit.github.io/cp-generator/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="linkBtn"
+                >
+                  キャラクター作成機能を使用する
+                </a>
+              </div>
+            </div>
+
+            <div id="characterFields">
+              <div class="field">
+                <label class="fieldLabel" for="characterName">名前</label>
+                <input type="text" id="characterName" placeholder="例：佐久間蓮" />
+                <div style="margin-top: 8px;">
+                  <label class="inlineCheck">
+                    <input type="checkbox" id="nameUndecided" />
+                    名前は未定
+                  </label>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="fieldLabel" for="personality">性格</label>
+                <textarea id="personality" placeholder="例：穏やかで面倒見がいいが、好きな相手には独占欲が強い。"></textarea>
+              </div>
+
+              <div class="field">
+                <label class="fieldLabel" for="appearance">容姿</label>
+                <textarea id="appearance" placeholder="例：黒髪、紫の瞳、身長高め、物腰の柔らかい美青年。"></textarea>
+              </div>
+
+              <div class="row">
+                <div class="field">
+                  <label class="fieldLabel" for="firstPerson">一人称</label>
+                  <input type="text" id="firstPerson" placeholder="例：俺、僕、私" />
+                </div>
+
+                <div class="field">
+                  <label class="fieldLabel" for="secondPerson">三人称</label>
+                  <input type="text" id="secondPerson" placeholder="例：君、あなた、名前呼び" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="fieldLabel" for="speechStyle">口調</label>
+                <textarea id="speechStyle" placeholder="例：丁寧すぎず、落ち着いた大人の柔らかい口調。"></textarea>
+              </div>
+
+              <div class="field">
+                <label class="fieldLabel" for="characterDetail">詳細</label>
+                <textarea id="characterDetail" placeholder="キャラクターの背景、関係性、NG表現、必ず入れたい要素など"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="sectionTitle">シチュエーション・ストーリーの要望</h3>
+
+            <div class="field">
+              <label class="fieldLabel">舞台01</label>
+              <div class="stageGrid">
+                <input type="text" class="stageInput" placeholder="舞台1" />
+                <input type="text" class="stageInput" placeholder="舞台2" />
+                <input type="text" class="stageInput" placeholder="舞台3" />
+                <input type="text" class="stageInput" placeholder="舞台4" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel" for="relationship">関係性</label>
+              <textarea id="relationship" placeholder="例：幼馴染、主従、隣人、同級生、恋人同士など"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel">作風・要素ジャンル</label>
+              <div class="checkGrid">
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="ほのぼの" />
+                  ほのぼの
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="甘々" />
+                  甘々
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="ヤンデレ（ヒステリック）" />
+                  ヤンデレ（ヒステリック）
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="ヤンデレ（サイコパス）" />
+                  ヤンデレ（サイコパス）
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="ヤンデレ（メンヘラ）" />
+                  ヤンデレ（メンヘラ）
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="コメディ" />
+                  コメディ
+                </label>
+                <label class="checkItem">
+                  <input type="checkbox" name="storyTone" value="シリアス" />
+                  シリアス
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel" for="situationRequest">シチュエーションの要望</label>
+              <textarea id="situationRequest" placeholder="例：二人きりの部屋で、静かな会話から少しずつ距離が近づく流れにしたい。"></textarea>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="sectionTitle">あらすじ</h3>
+
+            <div class="field">
+              <label class="inlineCheck">
+                <input type="checkbox" id="useSynopsisGenerator" />
+                自動生成を使用する
+              </label>
+              <div class="hint">チェックするとポップアップを開き、入力内容からテンプレート形式で生成します。</div>
+            </div>
+
+            <div class="field">
+              <button type="button" class="btn sub" id="openSynopsisModal">あらすじ自動生成を開く</button>
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel" for="synopsis">あらすじ・要望詳細</label>
+              <textarea id="synopsis" class="large" placeholder="20行程度を目安に、あらすじや必ず入れてほしい展開、避けたい展開などを入力してください。"></textarea>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="sectionTitle">希望納期</h3>
+
+            <div class="row">
+              <div class="field">
+                <label class="fieldLabel" for="deadline1">第1希望</label>
+                <input type="date" id="deadline1" />
+              </div>
+
+              <div class="field">
+                <label class="fieldLabel" for="deadline2">第2希望</label>
+                <input type="date" id="deadline2" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="fieldLabel" for="deadline3">第3希望</label>
+              <input type="date" id="deadline3" />
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="sectionTitle">納品希望形態</h3>
+
+            <div class="checkGrid">
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryFormat" value="txtファイル" />
+                txtファイル
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryFormat" value="Googleドキュメント" />
+                Googleドキュメント
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryFormat" value="Word" />
+                Word
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryFormat" value="PDF" />
+                PDF
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" id="deliveryFormatOtherCheck" name="deliveryFormat" value="その他" />
+                その他
+              </label>
+            </div>
+
+            <div id="deliveryFormatOtherBox" class="subBox hidden">
+              <label class="fieldLabel" for="deliveryFormatOtherText">その他の内容</label>
+              <input type="text" id="deliveryFormatOtherText" placeholder="例：TyranoScript形式、Googleスプレッドシートなど" />
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="sectionTitle">納品希望方法</h3>
+
+            <div class="checkGrid">
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryMethod" value="メール" />
+                メール
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryMethod" value="Discord" />
+                Discord
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" name="deliveryMethod" value="X（DM）" />
+                X（DM）
+              </label>
+              <label class="checkItem">
+                <input type="checkbox" id="deliveryMethodOtherCheck" name="deliveryMethod" value="その他" />
+                その他
+              </label>
+            </div>
+
+            <div id="deliveryMethodOtherBox" class="subBox hidden">
+              <label class="fieldLabel" for="deliveryMethodOtherText">その他の内容</label>
+              <input type="text" id="deliveryMethodOtherText" placeholder="例：ギガファイル便、Google Drive共有など" />
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <aside>
+        <div class="actions">
+          <button type="button" class="btn primary" id="generateBtn">依頼文生成</button>
+          <button type="button" class="btn sub" id="copyBtn">全文コピー</button>
+          <button type="button" class="btn sub" id="txtBtn">txt書き出し</button>
+          <button type="button" class="btn sub" id="imageBtn">画像書き出し</button>
+          <button type="button" class="btn warn" id="clearBtn">出力クリア</button>
+        </div>
+
+        <section class="outputCard" id="outputCard">
+          <div class="outputHead">
+            <h2>生成結果</h2>
+            <div class="status" id="statusText">未生成</div>
+          </div>
+          <div class="outputText placeholder" id="outputText">ここに生成された依頼文が表示されます。</div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div class="modalOverlay" id="synopsisModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="synopsisModalTitle">
+      <div class="modalHead">
+        <h2 id="synopsisModalTitle">あらすじ自動生成</h2>
+        <button type="button" class="closeBtn" id="closeSynopsisModal" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="modalBody">
+        <div class="row">
+          <div class="field">
+            <label class="fieldLabel" for="autoName1">① 名前</label>
+            <input type="text" id="autoName1" placeholder="未記入の場合：主人公" />
+          </div>
+
+          <div class="field">
+            <label class="fieldLabel" for="autoName2">② 名前2</label>
+            <input type="text" id="autoName2" placeholder="未記入の場合：あなた" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="fieldLabel" for="autoWhen">③ いつ</label>
+          <input type="text" id="autoWhen" placeholder="例：夏の午後" />
+        </div>
+
+        <div class="field">
+          <label class="fieldLabel" for="autoWhere">④ どこで</label>
+          <input type="text" id="autoWhere" placeholder="例：見知らぬ部屋" />
+        </div>
+
+        <div class="field">
+          <label class="fieldLabel" for="autoWhy">⑤ なぜ</label>
+          <textarea id="autoWhy" placeholder="例：あなたを独り占めしたくて監禁した"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="fieldLabel" for="autoWhat">⑥ 何が起こった</label>
+          <textarea id="autoWhat" placeholder="例：目を覚ました"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="fieldLabel" for="autoResult">⑦ どうなる</label>
+          <textarea id="autoResult" placeholder="例：逃げ出そうと試みるあなただったが、媚薬を無理矢理飲まされお仕置きされることになってしまった。"></textarea>
+        </div>
+
+        <div class="subBox">
+          <strong>生成テンプレート</strong>
+          <div class="hint">
+            とある③、②は④で⑥。①は、⑤。⑦
+          </div>
+        </div>
+      </div>
+
+      <div class="modalActions">
+        <button type="button" class="btn sub" id="cancelSynopsis">キャンセル</button>
+        <button type="button" class="btn primary" id="applySynopsis">あらすじ・要望詳細に入力</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+    const elements = {
+      clientName: $("#clientName"),
+      audienceGenre: $("#audienceGenre"),
+      pairingOtherCheck: $("#pairingOtherCheck"),
+      pairingOtherBox: $("#pairingOtherBox"),
+      pairingOtherText: $("#pairingOtherText"),
+
+      characterAttached: $("#characterAttached"),
+      characterFields: $("#characterFields"),
+      characterName: $("#characterName"),
+      nameUndecided: $("#nameUndecided"),
+      personality: $("#personality"),
+      appearance: $("#appearance"),
+      firstPerson: $("#firstPerson"),
+      secondPerson: $("#secondPerson"),
+      speechStyle: $("#speechStyle"),
+      characterDetail: $("#characterDetail"),
+
+      relationship: $("#relationship"),
+      situationRequest: $("#situationRequest"),
+
+      useSynopsisGenerator: $("#useSynopsisGenerator"),
+      openSynopsisModal: $("#openSynopsisModal"),
+      synopsisModal: $("#synopsisModal"),
+      closeSynopsisModal: $("#closeSynopsisModal"),
+      cancelSynopsis: $("#cancelSynopsis"),
+      applySynopsis: $("#applySynopsis"),
+
+      autoName1: $("#autoName1"),
+      autoName2: $("#autoName2"),
+      autoWhen: $("#autoWhen"),
+      autoWhere: $("#autoWhere"),
+      autoWhy: $("#autoWhy"),
+      autoWhat: $("#autoWhat"),
+      autoResult: $("#autoResult"),
+
+      synopsis: $("#synopsis"),
+
+      deadline1: $("#deadline1"),
+      deadline2: $("#deadline2"),
+      deadline3: $("#deadline3"),
+
+      deliveryFormatOtherCheck: $("#deliveryFormatOtherCheck"),
+      deliveryFormatOtherBox: $("#deliveryFormatOtherBox"),
+      deliveryFormatOtherText: $("#deliveryFormatOtherText"),
+
+      deliveryMethodOtherCheck: $("#deliveryMethodOtherCheck"),
+      deliveryMethodOtherBox: $("#deliveryMethodOtherBox"),
+      deliveryMethodOtherText: $("#deliveryMethodOtherText"),
+
+      generateBtn: $("#generateBtn"),
+      copyBtn: $("#copyBtn"),
+      txtBtn: $("#txtBtn"),
+      imageBtn: $("#imageBtn"),
+      clearBtn: $("#clearBtn"),
+
+      outputCard: $("#outputCard"),
+      outputText: $("#outputText"),
+      statusText: $("#statusText")
+    };
+
+    function trim(value) {
+      return String(value ?? "").trim();
+    }
+
+    function valueOf(selectorOrElement) {
+      const element = typeof selectorOrElement === "string"
+        ? $(selectorOrElement)
+        : selectorOrElement;
+
+      if (!element) return "";
+      return trim(element.value);
+    }
+
+    function checkedValues(name) {
+      return $$(`input[name="${name}"]:checked`).map((input) => input.value);
+    }
+
+    function setStatus(message) {
+      elements.statusText.textContent = message;
+    }
+
+    function toggleBoxByCheckbox(checkbox, box, clearTarget) {
+      const enabled = checkbox.checked;
+      box.classList.toggle("hidden", !enabled);
+
+      if (!enabled && clearTarget) {
+        clearTarget.value = "";
+      }
+    }
+
+    function toggleCharacterFields() {
+      elements.characterFields.classList.toggle("hidden", elements.characterAttached.checked);
+    }
+
+    function toggleNameField() {
+      const undecided = elements.nameUndecided.checked;
+      elements.characterName.disabled = undecided;
+
+      if (undecided) {
+        elements.characterName.value = "";
+        elements.characterName.placeholder = "名前は未定";
+      } else {
+        elements.characterName.placeholder = "例：佐久間蓮";
+      }
+    }
+
+    function openSynopsisModal() {
+      elements.synopsisModal.classList.add("active");
+      elements.synopsisModal.setAttribute("aria-hidden", "false");
+      setTimeout(() => elements.autoName1.focus(), 0);
+    }
+
+    function closeSynopsisModal() {
+      elements.synopsisModal.classList.remove("active");
+      elements.synopsisModal.setAttribute("aria-hidden", "true");
+    }
+
+    function buildAutoSynopsis() {
+      const name1 = valueOf(elements.autoName1) || "主人公";
+      const name2 = valueOf(elements.autoName2) || "あなた";
+      const when = valueOf(elements.autoWhen);
+      const where = valueOf(elements.autoWhere);
+      const why = valueOf(elements.autoWhy);
+      const what = valueOf(elements.autoWhat);
+      const result = valueOf(elements.autoResult);
+
+      const firstPhrase = when ? `とある${when}` : "とある日";
+      const wherePhrase = where ? `${where}で` : "";
+      const whatPhrase = what || "物語が動き出す";
+      const whyPhrase = why ? `${name1}は、${why}。` : "";
+      const resultPhrase = result || "";
+
+      return [
+        `${firstPhrase}、${name2}は${wherePhrase}${whatPhrase}。`,
+        whyPhrase,
+        resultPhrase
+      ]
+        .filter(Boolean)
+        .join("");
+    }
+
+    function applyAutoSynopsis() {
+      elements.synopsis.value = buildAutoSynopsis();
+      closeSynopsisModal();
+      setStatus("あらすじを入力しました");
+    }
+
+    function formatDate(dateValue) {
+      if (!dateValue) return "";
+
+      const [year, month, day] = dateValue.split("-");
+      if (!year || !month || !day) return dateValue;
+
+      return `${Number(year)}年${Number(month)}月${Number(day)}日`;
+    }
+
+    function addLine(lines, label, value) {
+      const text = trim(value);
+      if (!text) return;
+      lines.push(`・${label}：${text}`);
+    }
+
+    function addSection(parts, title, lines) {
+      const filtered = lines.filter((line) => trim(line));
+      if (!filtered.length) return;
+
+      parts.push(`【${title}】\n${filtered.join("\n")}`);
+    }
+
+    function getPairingTypes() {
+      const values = checkedValues("pairingType").filter((value) => value !== "その他");
+
+      if (elements.pairingOtherCheck.checked) {
+        const otherText = valueOf(elements.pairingOtherText);
+        values.push(otherText ? `その他（${otherText}）` : "その他");
+      }
+
+      return values;
+    }
+
+    function getDeliveryFormats() {
+      const values = checkedValues("deliveryFormat").filter((value) => value !== "その他");
+
+      if (elements.deliveryFormatOtherCheck.checked) {
+        const otherText = valueOf(elements.deliveryFormatOtherText);
+        values.push(otherText ? `その他（${otherText}）` : "その他");
+      }
+
+      return values;
+    }
+
+    function getDeliveryMethods() {
+      const values = checkedValues("deliveryMethod").filter((value) => value !== "その他");
+
+      if (elements.deliveryMethodOtherCheck.checked) {
+        const otherText = valueOf(elements.deliveryMethodOtherText);
+        values.push(otherText ? `その他（${otherText}）` : "その他");
+      }
+
+      return values;
+    }
+
+    function getStageValues() {
+      return $$(".stageInput")
+        .map((input) => valueOf(input))
+        .filter(Boolean);
+    }
+
+    function buildRequestText() {
+      const parts = [];
+      const clientName = valueOf(elements.clientName);
+
+      const greetingName = clientName || "依頼人";
+      parts.push(
+        `お世話になっております。${greetingName}です。\n` +
+        "以下、シナリオご依頼に関しまして詳細をご用意させていただきましたので、お手すきの際にご確認をお願いいたします。"
+      );
+
+      const basicLines = [];
+      addLine(basicLines, "依頼人名", clientName);
+      addLine(basicLines, "ジャンル", valueOf(elements.audienceGenre));
+
+      const pairingTypes = getPairingTypes();
+      addLine(basicLines, "カップリング・関係性ジャンル", pairingTypes.join("、"));
+      addSection(parts, "基本情報", basicLines);
+
+      const characterLines = [];
+
+      if (elements.characterAttached.checked) {
+        characterLines.push("・キャラクターの要望：別途添付");
+      } else {
+        if (elements.nameUndecided.checked) {
+          characterLines.push("・名前：未定");
+        } else {
+          addLine(characterLines, "名前", valueOf(elements.characterName));
+        }
+
+        addLine(characterLines, "性格", valueOf(elements.personality));
+        addLine(characterLines, "容姿", valueOf(elements.appearance));
+        addLine(characterLines, "一人称", valueOf(elements.firstPerson));
+        addLine(characterLines, "三人称", valueOf(elements.secondPerson));
+        addLine(characterLines, "口調", valueOf(elements.speechStyle));
+        addLine(characterLines, "詳細", valueOf(elements.characterDetail));
+      }
+
+      addSection(parts, "キャラクターの要望", characterLines);
+
+      const storyLines = [];
+      const stageValues = getStageValues();
+      addLine(storyLines, "舞台01", stageValues.join(" / "));
+      addLine(storyLines, "関係性", valueOf(elements.relationship));
+
+      const storyTones = checkedValues("storyTone");
+      addLine(storyLines, "作風・要素ジャンル", storyTones.join("、"));
+      addLine(storyLines, "シチュエーションの要望", valueOf(elements.situationRequest));
+      addSection(parts, "シチュエーション・ストーリーの要望", storyLines);
+
+      const synopsisLines = [];
+      addLine(synopsisLines, "あらすじ・要望詳細", valueOf(elements.synopsis));
+      addSection(parts, "あらすじ", synopsisLines);
+
+      const deadlineLines = [];
+      addLine(deadlineLines, "第1希望", formatDate(valueOf(elements.deadline1)));
+      addLine(deadlineLines, "第2希望", formatDate(valueOf(elements.deadline2)));
+      addLine(deadlineLines, "第3希望", formatDate(valueOf(elements.deadline3)));
+      addSection(parts, "希望納期", deadlineLines);
+
+      const deliveryFormatLines = [];
+      addLine(deliveryFormatLines, "納品希望形態", getDeliveryFormats().join("、"));
+      addSection(parts, "納品希望形態", deliveryFormatLines);
+
+      const deliveryMethodLines = [];
+      addLine(deliveryMethodLines, "納品希望方法", getDeliveryMethods().join("、"));
+      addSection(parts, "納品希望方法", deliveryMethodLines);
+
+      parts.push(
+        "以上が今回ご相談したい執筆依頼の詳細となります。\n" +
+        "不備、疑問点等ございましたらお気軽にお声かけください。\n" +
+        "お忙しい中恐縮ですが、よろしくお願いいたします。"
+      );
+
+      return parts.join("\n\n");
+    }
+
+    function generateRequestText() {
+      const text = buildRequestText();
+
+      elements.outputText.textContent = text;
+      elements.outputText.classList.remove("placeholder");
+      setStatus("生成済み");
+
+      return text;
+    }
+
+    function getCurrentOutputText() {
+      const text = elements.outputText.classList.contains("placeholder")
+        ? ""
+        : elements.outputText.textContent;
+
+      return trim(text) || generateRequestText();
+    }
+
+    async function copyOutput() {
+      const text = getCurrentOutputText();
+
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("コピーしました");
+      } catch (error) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        textarea.remove();
+        setStatus("コピーしました");
+      }
+    }
+
+    function downloadTxt() {
+      const text = getCurrentOutputText();
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const fileName = `scenario_request_${y}${m}${d}.txt`;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+      setStatus("txtを書き出しました");
+    }
+
+    async function downloadImage() {
+      getCurrentOutputText();
+
+      if (typeof html2canvas === "undefined") {
+        setStatus("画像書き出しに失敗しました");
+        alert("画像書き出し用ライブラリを読み込めませんでした。ネットワーク接続をご確認ください。");
+        return;
+      }
+
+      setStatus("画像生成中");
+
+      elements.outputCard.classList.add("captureMode");
+
+      try {
+        const canvas = await html2canvas(elements.outputCard, {
+          backgroundColor: "#ffffff",
+          scale: 2,
+          useCORS: true
+        });
+
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        const fileName = `scenario_request_${y}${m}${d}.png`;
+
+        const link = document.createElement("a");
+        link.download = fileName;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setStatus("画像を書き出しました");
+      } catch (error) {
+        console.error(error);
+        setStatus("画像書き出しに失敗しました");
+        alert("画像書き出しに失敗しました。");
+      } finally {
+        elements.outputCard.classList.remove("captureMode");
+      }
+    }
+
+    function clearOutput() {
+      elements.outputText.textContent = "ここに生成された依頼文が表示されます。";
+      elements.outputText.classList.add("placeholder");
+      setStatus("未生成");
+    }
+
+    function bindEvents() {
+      elements.pairingOtherCheck.addEventListener("change", () => {
+        toggleBoxByCheckbox(
+          elements.pairingOtherCheck,
+          elements.pairingOtherBox,
+          elements.pairingOtherText
+        );
+      });
+
+      elements.deliveryFormatOtherCheck.addEventListener("change", () => {
+        toggleBoxByCheckbox(
+          elements.deliveryFormatOtherCheck,
+          elements.deliveryFormatOtherBox,
+          elements.deliveryFormatOtherText
+        );
+      });
+
+      elements.deliveryMethodOtherCheck.addEventListener("change", () => {
+        toggleBoxByCheckbox(
+          elements.deliveryMethodOtherCheck,
+          elements.deliveryMethodOtherBox,
+          elements.deliveryMethodOtherText
+        );
+      });
+
+      elements.characterAttached.addEventListener("change", toggleCharacterFields);
+      elements.nameUndecided.addEventListener("change", toggleNameField);
+
+      elements.useSynopsisGenerator.addEventListener("change", () => {
+        if (elements.useSynopsisGenerator.checked) {
+          openSynopsisModal();
+        }
+      });
+
+      elements.openSynopsisModal.addEventListener("click", () => {
+        elements.useSynopsisGenerator.checked = true;
+        openSynopsisModal();
+      });
+
+      elements.closeSynopsisModal.addEventListener("click", closeSynopsisModal);
+      elements.cancelSynopsis.addEventListener("click", closeSynopsisModal);
+      elements.applySynopsis.addEventListener("click", applyAutoSynopsis);
+
+      elements.synopsisModal.addEventListener("click", (event) => {
+        if (event.target === elements.synopsisModal) {
+          closeSynopsisModal();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && elements.synopsisModal.classList.contains("active")) {
+          closeSynopsisModal();
+        }
+      });
+
+      elements.generateBtn.addEventListener("click", generateRequestText);
+      elements.copyBtn.addEventListener("click", copyOutput);
+      elements.txtBtn.addEventListener("click", downloadTxt);
+      elements.imageBtn.addEventListener("click", downloadImage);
+      elements.clearBtn.addEventListener("click", clearOutput);
+    }
+
+    function init() {
+      bindEvents();
+      toggleBoxByCheckbox(
+        elements.pairingOtherCheck,
+        elements.pairingOtherBox,
+        elements.pairingOtherText
+      );
+      toggleBoxByCheckbox(
+        elements.deliveryFormatOtherCheck,
+        elements.deliveryFormatOtherBox,
+        elements.deliveryFormatOtherText
+      );
+      toggleBoxByCheckbox(
+        elements.deliveryMethodOtherCheck,
+        elements.deliveryMethodOtherBox,
+        elements.deliveryMethodOtherText
+      );
+      toggleCharacterFields();
+      toggleNameField();
+    }
+
+    init();
+  </script>
+</body>
+</html>
